@@ -3,8 +3,28 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Keeps the Supabase session cookie fresh and sends signed-out people away from /admin.
 export async function middleware(req: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  if (!url || !key) {
+    // Without these the Supabase client throws and every page fails with a bare 500.
+    return new NextResponse(
+      "Setup problem: NEXT_PUBLIC_SUPABASE_URL and/or NEXT_PUBLIC_SUPABASE_ANON_KEY are not set for this deployment. " +
+      "Add them in Vercel (Settings -> Environment Variables, tick Production), then redeploy.",
+      { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } }
+    );
+  }
+  try {
+    return await refresh(req, url, key);
+  } catch (err) {
+    // A Supabase hiccup should not take the whole site down; the admin layout still checks access.
+    console.error("middleware: session refresh failed", err);
+    return NextResponse.next({ request: req });
+  }
+}
+
+async function refresh(req: NextRequest, url: string, key: string) {
   let res = NextResponse.next({ request: req });
-  const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const sb = createServerClient(url, key, {
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {
