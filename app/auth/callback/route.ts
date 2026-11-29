@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase-server";
 
@@ -6,10 +7,21 @@ import { supabaseServer } from "@/lib/supabase-server";
 // administrators to the dashboard, everyone else to the chat.
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const to = (path: string) => NextResponse.redirect(new URL(path, url.origin));
+  const to = (path: string) => {
+    const res = NextResponse.redirect(new URL(path, url.origin));
+    if (reset) res.cookies.set("ub_reset", "", { path: "/", maxAge: 0 }); // the reset marker is used up
+    return res;
+  };
+
+  // flow=reset comes from "Forgot password?": after signing in, open the new-password page. The ub_reset
+  // cookie (set when the reset was requested) covers Supabase dropping ?flow=reset on a Site URL fallback.
+  const reset =
+    url.searchParams.get("flow") === "reset" ||
+    url.searchParams.get("type") === "recovery" ||
+    cookies().get("ub_reset")?.value === "1";
 
   // Supabase adds ?error=... when the link is expired or was already used.
-  if (url.searchParams.get("error")) return to("/?confirm=failed");
+  if (url.searchParams.get("error")) return to(reset ? "/?reset=failed" : "/?confirm=failed");
 
   const sb = supabaseServer();
   const code = url.searchParams.get("code");
@@ -23,7 +35,8 @@ export async function GET(req: Request) {
 
   // The e-mail is already confirmed by the time Supabase redirects here. Signing in only fails when
   // the link is opened in a different browser from the one used to sign up; then they just log in.
-  if (error) return to("/?confirm=ok");
+  if (error) return to(reset ? "/?reset=failed" : "/?confirm=ok");
+  if (reset) return to("/reset-password");
 
   const { data } = await sb.auth.getUser();
   const { data: p } = data.user

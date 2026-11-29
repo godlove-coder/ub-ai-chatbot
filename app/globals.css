@@ -83,3 +83,6 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: to
 .md .md-h { font-weight: 700; }
 .md code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
 .badge.admin { background: #e3ebfb; color: #2a4fa0; } .badge.revoked { background: #eee; color: var(--muted); }
+
+/* "Forgot password?" text link on the login form */
+.link-btn { background: none; border: 0; padding: 6px 0 0; margin: 0; font: inherit; font-size: 13px; color: var(--green-dark); cursor: pointer; text-decoration: underline; display: block; margin-left: auto; }

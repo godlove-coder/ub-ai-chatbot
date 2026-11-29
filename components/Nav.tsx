@@ -8,7 +8,7 @@ export default function Nav() {
   const path = usePathname();
   const router = useRouter();
   const s = useSession();
-  if (path === "/") return null; // the login screen has its own layout
+  if (path === "/" || path === "/reset-password") return null; // these screens have their own layout
   const link = (href: string, label: string) => (
     <Link href={href} className={path.startsWith(href) ? "active" : ""}>{label}</Link>
   );

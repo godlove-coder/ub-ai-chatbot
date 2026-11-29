@@ -13,6 +13,14 @@ export async function middleware(req: NextRequest) {
       { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } }
     );
   }
+  // When a redirect URL is not on Supabase's allow-list, the e-mail link lands on the Site URL ("/") with
+  // ?code=... instead of on /auth/callback. Forward it there so sign-in and password reset still work.
+  const p = req.nextUrl;
+  if (p.pathname === "/" && (p.searchParams.has("code") || p.searchParams.has("token_hash"))) {
+    const cb = p.clone();
+    cb.pathname = "/auth/callback";
+    return NextResponse.redirect(cb);
+  }
   try {
     return await refresh(req, url, key);
   } catch (err) {
